@@ -229,9 +229,39 @@
     .method-line, .method-line-fill{ display:none; }
     .founder-grid{ grid-template-columns:1fr; }
     .scroll-cue{ left:20px; }
+    .testimonial-card{ padding:40px 32px 32px 48px; }
+  }
+  @media (max-width: 600px){
+    .wrap{ padding:0 24px; }
+    .logo img{ height:56px; } /* Scale down massive logo for mobile */
+    .hero{ padding-top:120px; }
+    .hero h1{ font-size:42px; }
+    .hero .cta-row{ flex-direction:column; width:100%; }
+    .hero .cta-row .btn{ width:100%; justify-content:center; }
+    
+    .services, .founders, .testimonials{ padding:100px 0; }
+    .method{ padding:80px 0; }
+    .cta{ padding:120px 0 80px; }
+    
+    .services-head{ flex-direction:column; align-items:flex-start; gap:24px; margin-bottom:48px; }
+    .services-head h2, .method-head h2, .founders-head h2, .testimonials-head h2, .cta h2{ font-size:36px; }
+    
+    .testimonial-card{ padding:32px 24px 24px 32px; }
+    .testimonial-card::before{ font-size:64px; top:12px; left:8px; }
+    .testimonial-card .quote{ font-size:16px; margin-bottom:24px; }
+    
+    .founder-card{ padding:28px; }
+    
+    .cta .cta-row{ flex-direction:column; width:100%; }
+    .cta .cta-row .btn{ width:100%; justify-content:center; }
+    
+    footer .wrap{ flex-direction:column; align-items:flex-start; gap:24px; }
+    footer .flinks{ flex-wrap:wrap; gap:16px; }
   }
   @media (max-width: 480px){
     .method-steps{ grid-template-columns:1fr; }
+    .logo img{ height:48px; }
+    .hero h1{ font-size:36px; }
   }
 
   @media (prefers-reduced-motion: reduce){
