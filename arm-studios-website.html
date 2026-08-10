@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ARM Studios — Digital Growth, Engineered</title>
+<meta name="description" content="ARM Studios is a digital marketing and web studio run by engineers. Websites, performance marketing, SEO, and automation built as one growth system.">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://api.fontshare.com/v2/css?f[]=clash-display@500,600,700&display=swap" rel="stylesheet">
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+
+<style>
+  :root{
+    --bg: #08090c;
+    --surface: #12151c;
+    --surface-2: #171b24;
+    --line: rgba(255,255,255,0.08);
+    --ink: #f3f5f8;
+    --ink-dim: #90939f;
+    --ink-faint: #565a66;
+    --blue: #4c6fff;
+    --blue-soft: rgba(76,111,255,0.14);
+    --brass: #cda227;
+    --brass-soft: rgba(205,162,39,0.14);
+    --radius: 14px;
+    --wrap: 1180px;
+    --ease: cubic-bezier(.16,.84,.32,1);
+  }
+
+  *{ margin:0; padding:0; box-sizing:border-box; }
+  html{ background:var(--bg); scroll-behavior:auto; }
+  body{
+    background:var(--bg);
+    color:var(--ink);
+    font-family:'Inter', system-ui, sans-serif;
+    font-size:16px;
+    line-height:1.5;
+    -webkit-font-smoothing:antialiased;
+    overflow-x:hidden;
+  }
+  ::selection{ background:var(--blue); color:#fff; }
+
+  h1,h2,h3{ font-family:'Clash Display', 'Inter', sans-serif; font-weight:600; letter-spacing:-0.02em; }
+  .mono{ font-family:'JetBrains Mono', monospace; }
+
+  a{ color:inherit; text-decoration:none; }
+  .wrap{ max-width:var(--wrap); margin:0 auto; padding:0 32px; }
+
+  /* subtle film grain, cheap + real */
+  .grain{
+    position:fixed; inset:0; z-index:60; pointer-events:none;
+    opacity:0.035; mix-blend-mode:overlay;
+    background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>");
+  }
+
+  /* ---------- preloader ---------- */
+  #preloader{
+    position:fixed; inset:0; z-index:100; background:var(--bg);
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    gap:20px;
+  }
+  #preloader .mark{ font-family:'Clash Display', sans-serif; font-size:15px; letter-spacing:0.3em; color:var(--ink-dim); }
+  #preloader .bar{ width:160px; height:1px; background:var(--line); position:relative; overflow:hidden; }
+  #preloader .bar span{ position:absolute; left:0; top:0; height:100%; width:0%; background:var(--blue); }
+  #preloader .pct{ font-size:12px; color:var(--ink-faint); }
+
+  /* ---------- 3D canvas ---------- */
+  #scene{ position:fixed; inset:0; z-index:1; width:100vw; height:100vh; display:block; }
+
+  /* ---------- progress bar ---------- */
+  #progress{ position:fixed; top:0; left:0; height:2px; width:0%; background:linear-gradient(90deg,var(--blue),var(--brass)); z-index:55; }
+
+  /* ---------- nav ---------- */
+  header{
+    position:fixed; top:0; left:0; right:0; z-index:50;
+    padding:24px 0; transition:padding .4s var(--ease), background .4s var(--ease), border-color .4s var(--ease);
+    border-bottom:1px solid transparent;
+  }
+  header.scrolled{ padding:14px 0; background:rgba(8,9,12,0.72); backdrop-filter:blur(14px); border-color:var(--line); }
+  header .wrap{ display:flex; align-items:center; justify-content:space-between; }
+  .logo{ display:flex; align-items:center; }
+  .logo img{ height:84px; width:auto; display:block; }
+  nav.links{ display:flex; align-items:center; gap:40px; }
+  nav.links a{ font-size:13px; color:var(--ink-dim); transition:color .25s; position:relative; }
+  nav.links a:hover{ color:var(--ink); }
+  .btn{
+    font-family:'Inter', sans-serif; font-size:13px; font-weight:600;
+    padding:11px 22px; border-radius:100px; border:1px solid var(--line);
+    background:var(--surface); color:var(--ink);
+    display:inline-flex; align-items:center; gap:8px;
+    transition:transform .3s var(--ease), border-color .3s, background .3s;
+    cursor:pointer;
+  }
+  .btn:hover{ transform:translateY(-2px); border-color:rgba(76,111,255,0.5); }
+  .btn.primary{ background:var(--ink); color:var(--bg); border-color:var(--ink); }
+  .btn.primary:hover{ background:var(--blue); border-color:var(--blue); color:#fff; }
+  .btn:focus-visible, a:focus-visible, .service-card:focus-visible{ outline:2px solid var(--blue); outline-offset:3px; }
+
+  /* ---------- section shell ---------- */
+  section{ position:relative; z-index:10; }
+  .eyebrow{
+    font-family:'JetBrains Mono', monospace; font-size:12px; letter-spacing:0.18em;
+    color:var(--blue); text-transform:uppercase; display:flex; align-items:center; gap:10px; margin-bottom:18px;
+  }
+  .eyebrow::before{ content:''; width:22px; height:1px; background:var(--blue); display:inline-block; }
+
+  /* ---------- hero ---------- */
+  .hero{ min-height:100vh; display:flex; flex-direction:column; justify-content:center; padding-top:80px; }
+  .hero .wrap{ width:100%; }
+  .hero h1{
+    font-size:clamp(40px, 7vw, 92px); line-height:0.98; max-width:920px; color:var(--ink);
+  }
+  .hero h1 .line{ display:block; overflow:hidden; }
+  .hero h1 .line span{ display:block; transform:translateY(110%); }
+  .hero .sub{
+    margin-top:28px; max-width:480px; font-size:17px; color:var(--ink-dim); line-height:1.65;
+    opacity:0; transform:translateY(16px);
+  }
+  .hero .cta-row{ margin-top:40px; display:flex; gap:16px; opacity:0; transform:translateY(16px); }
+  .scroll-cue{
+    position:absolute; bottom:44px; left:32px; display:flex; align-items:center; gap:10px;
+    font-family:'JetBrains Mono', monospace; font-size:11px; letter-spacing:0.15em; color:var(--ink-faint);
+    opacity:0;
+  }
+  .scroll-cue .stem{ width:1px; height:34px; background:var(--ink-faint); position:relative; overflow:hidden; }
+  .scroll-cue .stem::after{ content:''; position:absolute; top:-100%; left:0; width:100%; height:100%; background:var(--blue); animation:cue 1.8s ease-in-out infinite; }
+  @keyframes cue{ 0%{ top:-100% } 60%{ top:100% } 100%{ top:100% } }
+
+  /* ---------- services ---------- */
+  .services{ padding:180px 0 120px; }
+  .services-head{ display:flex; justify-content:space-between; align-items:flex-end; gap:40px; margin-bottom:64px; flex-wrap:wrap; }
+  .services-head h2{ font-size:clamp(30px,4vw,48px); max-width:560px; }
+  .services-head p{ max-width:340px; color:var(--ink-dim); font-size:15px; line-height:1.65; }
+
+  .service-grid{
+    display:grid; grid-template-columns:repeat(2, 1fr); gap:1px; background:var(--line);
+    border:1px solid var(--line); border-radius:var(--radius); overflow:hidden;
+    perspective:1400px;
+  }
+  .service-card{
+    background:var(--surface); padding:32px 30px; min-height:168px;
+    display:flex; flex-direction:column; justify-content:space-between;
+    transform-style:preserve-3d; transition:background .35s var(--ease);
+  }
+  .service-card:hover{ background:var(--surface-2); }
+  .service-card .code{ font-family:'JetBrains Mono', monospace; font-size:11px; color:var(--brass); letter-spacing:0.08em; }
+  .service-card h3{ font-family:'Inter',sans-serif; font-weight:600; font-size:17px; margin-top:14px; }
+  .service-card p{ font-size:13.5px; color:var(--ink-dim); margin-top:10px; line-height:1.55; max-width:320px; }
+
+  /* ---------- method (pinned) ---------- */
+  .method{ min-height:100vh; display:flex; align-items:center; padding:100px 0; }
+  .method .wrap{ width:100%; }
+  .method-head{ margin-bottom:70px; }
+  .method-head h2{ font-size:clamp(30px,4vw,48px); max-width:600px; }
+  .method-track{ position:relative; }
+  .method-line{ position:absolute; top:19px; left:0; right:0; height:1px; background:var(--line); }
+  .method-line-fill{ position:absolute; top:19px; left:0; height:1px; width:0%; background:linear-gradient(90deg,var(--blue),var(--brass)); }
+  .method-steps{ display:grid; grid-template-columns:repeat(4,1fr); gap:32px; position:relative; }
+  .method-step{ opacity:0.25; transition:opacity .4s var(--ease); }
+  .method-step.active{ opacity:1; }
+  .method-step .node{ width:9px; height:9px; border-radius:50%; background:var(--ink-faint); margin-bottom:26px; transition:background .4s, box-shadow .4s; }
+  .method-step.active .node{ background:var(--brass); box-shadow:0 0 0 6px var(--brass-soft); }
+  .method-step .num{ font-family:'JetBrains Mono',monospace; font-size:12px; color:var(--ink-faint); }
+  .method-step h3{ font-family:'Inter',sans-serif; font-size:19px; font-weight:600; margin-top:10px; }
+  .method-step p{ font-size:13.5px; color:var(--ink-dim); margin-top:10px; line-height:1.6; }
+
+  /* ---------- testimonials ---------- */
+  .testimonials{ padding:140px 0; }
+  .testimonials-head{ margin-bottom:64px; }
+  .testimonials-head h2{ font-size:clamp(30px,4vw,48px); max-width:620px; }
+  .testimonial-card{
+    border:1px solid var(--line); border-radius:var(--radius); padding:48px 48px 48px 64px;
+    background:linear-gradient(160deg, var(--surface), var(--bg));
+    position:relative; max-width:840px; margin:0 auto;
+    opacity:0; transform:translateY(30px);
+  }
+  .testimonial-card::before{
+    content:'"'; font-family:'Clash Display',sans-serif; font-size:100px; color:var(--line);
+    position:absolute; top:20px; left:24px; line-height:1; pointer-events:none;
+  }
+  .testimonial-card .quote{ font-size:20px; color:var(--ink); line-height:1.65; position:relative; z-index:2; margin-bottom:32px; font-weight:500; }
+  .testimonial-card .author{ position:relative; z-index:2; border-top:1px solid var(--line); padding-top:24px; }
+  .testimonial-card .author h4{ font-family:'Inter',sans-serif; font-size:17px; font-weight:600; margin-bottom:4px; }
+  .testimonial-card .author p{ font-size:14.5px; color:var(--ink-dim); }
+  .testimonial-card .author p a{ color:var(--blue); transition:color .25s; }
+  .testimonial-card .author p a:hover{ color:var(--ink); }
+
+  /* ---------- founders ---------- */
+  .founders{ padding:140px 0; }
+  .founders-head{ margin-bottom:64px; }
+  .founders-head h2{ font-size:clamp(30px,4vw,48px); max-width:620px; }
+  .founder-grid{ display:grid; grid-template-columns:1fr 1fr; gap:24px; }
+  .founder-card{
+    border:1px solid var(--line); border-radius:var(--radius); padding:36px;
+    background:linear-gradient(160deg, var(--surface), var(--bg));
+    opacity:0; transform:translateY(30px);
+  }
+  .founder-card .photo{
+    width:64px; height:64px; border-radius:50%; margin-bottom:24px;
+    object-fit:cover; border:1px solid var(--line); display:block;
+  }
+  .founder-card .role{ font-family:'JetBrains Mono',monospace; font-size:11px; color:var(--ink-faint); letter-spacing:0.1em; text-transform:uppercase; margin-bottom:8px; }
+  .founder-card h3{ font-family:'Inter',sans-serif; font-size:22px; font-weight:600; }
+  .founder-card p{ margin-top:14px; color:var(--ink-dim); font-size:14.5px; line-height:1.7; max-width:420px; }
+
+  /* ---------- cta ---------- */
+  .cta{ padding:160px 0 100px; text-align:center; }
+  .cta h2{ font-size:clamp(32px,6vw,64px); max-width:760px; margin:0 auto; }
+  .cta .sub{ margin:24px auto 44px; max-width:440px; color:var(--ink-dim); font-size:16px; line-height:1.7; }
+  .cta .cta-row{ display:flex; justify-content:center; gap:16px; }
+
+  footer{ border-top:1px solid var(--line); padding:36px 0; position:relative; z-index:10; }
+  footer .wrap{ display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:16px; }
+  footer p{ font-size:12.5px; color:var(--ink-faint); }
+  footer .flinks{ display:flex; gap:24px; }
+  footer .flinks a{ font-size:12.5px; color:var(--ink-dim); }
+  footer .flinks a:hover{ color:var(--ink); }
+
+  @media (max-width: 860px){
+    nav.links{ display:none; }
+    .service-grid{ grid-template-columns:1fr; }
+    .method-steps{ grid-template-columns:1fr 1fr; row-gap:40px; }
+    .method-line, .method-line-fill{ display:none; }
+    .founder-grid{ grid-template-columns:1fr; }
+    .scroll-cue{ left:20px; }
+  }
+  @media (max-width: 480px){
+    .method-steps{ grid-template-columns:1fr; }
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    *{ animation-duration:0.01ms !important; animation-iteration-count:1 !important; transition-duration:0.01ms !important; }
+  }
+</style>
+</head>
+<body>
+
+<div id="preloader">
+  <div class="mark">ARM STUDIOS</div>
+  <div class="bar"><span id="preloader-bar"></span></div>
+  <div class="pct mono" id="preloader-pct">0%</div>
+</div>
+
+<div class="grain"></div>
+<div id="progress"></div>
+<canvas id="scene"></canvas>
+
+<header id="site-header">
+  <div class="wrap">
+    <a href="#" class="logo"><img src="arm_logo1.png" alt="ARM Studios"></a>
+    <nav class="links">
+      <a href="#services">Services</a>
+      <a href="#method">Approach</a>
+      <a href="#testimonials">Clients</a>
+      <a href="#founders">Team</a>
+    </nav>
+    <a href="#cta" class="btn primary">Start a project</a>
+  </div>
+</header>
+
+<main>
+
+  <section class="hero" id="hero" data-scene-stop>
+    <div class="wrap">
+      <h1>
+        <span class="line"><span>We build the</span></span>
+        <span class="line"><span>systems behind</span></span>
+        <span class="line"><span>growth.</span></span>
+      </h1>
+      <p class="sub">A marketing and web studio run by engineers. Every site,
+        campaign, and outreach system we ship is built to keep working —
+        not just launch once and wait.</p>
+      <div class="cta-row">
+        <a href="#cta" class="btn primary">Start a project</a>
+        <a href="#method" class="btn">See how we work</a>
+      </div>
+    </div>
+    <div class="scroll-cue"><div class="stem"></div>SCROLL</div>
+  </section>
+
+  <section class="services" id="services" data-scene-stop>
+    <div class="wrap">
+      <div class="services-head">
+        <div>
+          <div class="eyebrow">THE STACK</div>
+          <h2>Ten disciplines. One system.</h2>
+        </div>
+        <p>We don't hand off a campaign and disappear. Each service below is
+          a module in the same growth system — built to work together, not
+          in isolation.</p>
+      </div>
+
+      <div class="service-grid">
+        <div class="service-card"><div><span class="code">WEB.DEV</span><h3>Website Development</h3></div><p>Fast, modern sites built to convert — not just to look good in a portfolio.</p></div>
+        <div class="service-card"><div><span class="code">LEAD.FB</span><h3>Facebook Lead Generation</h3></div><p>Targeted campaigns engineered for cost-per-qualified-lead, not vanity reach.</p></div>
+        <div class="service-card"><div><span class="code">PERF.ADS</span><h3>Performance Marketing</h3></div><p>Budgets tracked to ROI and optimized weekly — never set-and-forget.</p></div>
+        <div class="service-card"><div><span class="code">COPY</span><h3>Copywriting</h3></div><p>Words written for how your customer actually decides, not how we'd like them to.</p></div>
+        <div class="service-card"><div><span class="code">DESIGN</span><h3>Visual Design</h3></div><p>Brand and interface design that reads as premium — because the details actually are.</p></div>
+        <div class="service-card"><div><span class="code">MOTION.AE</span><h3>Video Editing</h3></div><p>After Effects-driven edits for ads, reels, and brand film.</p></div>
+        <div class="service-card"><div><span class="code">AUTO</span><h3>Automation</h3></div><p>The workflows that run your outreach, follow-ups, and reporting while you sleep.</p></div>
+        <div class="service-card"><div><span class="code">BRAND.LI</span><h3>LinkedIn Personal Branding</h3></div><p>Founder and executive presence, built post by post.</p></div>
+        <div class="service-card"><div><span class="code">ADS.LI</span><h3>LinkedIn Ads — B2B</h3></div><p>Precision B2B lead generation where your actual buyers spend their time.</p></div>
+        <div class="service-card"><div><span class="code">SEO</span><h3>Google SEO</h3></div><p>Rankings built on real technical and content fundamentals, not shortcuts.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="method" id="method" data-scene-stop>
+    <div class="wrap">
+      <div class="method-head">
+        <div class="eyebrow">HOW WE WORK</div>
+        <h2>From cold lead to compounding growth.</h2>
+      </div>
+      <div class="method-track">
+        <div class="method-line"></div>
+        <div class="method-line-fill" id="method-fill"></div>
+        <div class="method-steps">
+          <div class="method-step" data-step="0">
+            <div class="node"></div>
+            <div class="num mono">01 — DISCOVER</div>
+            <h3>Map the category</h3>
+            <p>We find who's ranking, who's running ads, and what your customers already see before they see you.</p>
+          </div>
+          <div class="method-step" data-step="1">
+            <div class="node"></div>
+            <div class="num mono">02 — SCORE</div>
+            <h3>Score the presence</h3>
+            <p>Your website and SEO get scored against real competitors — no guesswork, no vanity metrics.</p>
+          </div>
+          <div class="method-step" data-step="2">
+            <div class="node"></div>
+            <div class="num mono">03 — BUILD</div>
+            <h3>Build the system</h3>
+            <p>Sites, funnels, creative, and campaigns — engineered for your category, not templated.</p>
+          </div>
+          <div class="method-step" data-step="3">
+            <div class="node"></div>
+            <div class="num mono">04 — COMPOUND</div>
+            <h3>Keep it improving</h3>
+            <p>Automation and iteration keep the system getting better after launch, not just at kickoff.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="testimonials" id="testimonials" data-scene-stop>
+    <div class="wrap">
+      <div class="testimonials-head" style="text-align:center;">
+        <div class="eyebrow" style="justify-content:center;">CLIENT FEEDBACK</div>
+        <h2 style="margin:0 auto;">What they say.</h2>
+      </div>
+      <div class="testimonial-card">
+        <p class="quote">Excellent experience working with the team. They understood my requirements clearly and delivered a professional, high-quality website on time. Communication was smooth throughout the project, and they were always responsive to my feedback. Highly recommended!</p>
+        <div class="author">
+          <h4>Dilip</h4>
+          <p>Founder, <a href="https://www.drive2thrivecareer.in" target="_blank" rel="noopener noreferrer">Drive2Thrive</a></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="founders" id="founders" data-scene-stop>
+    <div class="wrap">
+      <div class="founders-head">
+        <div class="eyebrow">WHO'S BUILDING THIS</div>
+        <h2>Led by technical founders and growth experts.</h2>
+      </div>
+      <div class="founder-grid">
+        <div class="founder-card">
+          <img src="nandakumar_photo.jpeg" alt="Nanda Kumar" class="photo">
+          <div class="role">Co-Founder</div>
+          <h3>Nanda Kumar</h3>
+          <p>Former TCS and Infosys. Brings enterprise discipline and
+            operational experience to how ARM plans and delivers work for
+            clients.</p>
+        </div>
+        <div class="founder-card">
+          <img src="mahesh_photo.jpeg" alt="Mahesh" class="photo">
+          <div class="role">Co-Founder</div>
+          <h3>Mahesh</h3>
+          <p>Third-year engineering student and founder of LevelUpCoders, an
+            AI-powered interview-prep platform for Indian engineering
+            students. Brings systems-thinking — automation, data, and code —
+            into how ARM builds for clients.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="cta" id="cta" data-scene-stop>
+    <div class="wrap">
+      <div class="eyebrow" style="justify-content:center">GET STARTED</div>
+      <h2>Let's build your growth system.</h2>
+      <p class="sub">Tell us about your business — we'll show you exactly
+        where you stand against your competitors before we ever pitch you
+        anything.</p>
+      <div class="cta-row">
+        <a href="mailto:armstudios.team@gmail.com" class="btn primary">armstudios.team@gmail.com</a>
+        <a href="#hero" class="btn">Back to top</a>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <p>© 2026 ARM Studios. Built in-house.</p>
+    <div class="flinks">
+      <a href="#services">Services</a>
+      <a href="#method">Approach</a>
+      <a href="#testimonials">Clients</a>
+      <a href="#founders">Team</a>
+    </div>
+  </div>
+</footer>
+
+<script>
+(function(){
+  "use strict";
+
+  var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* ================= PRELOADER ================= */
+  var pct = 0, barEl = document.getElementById('preloader-bar'), pctEl = document.getElementById('preloader-pct');
+  var preloadTimer = setInterval(function(){
+    pct = Math.min(pct + Math.random()*18, 100);
+    barEl.style.width = pct + '%';
+    pctEl.textContent = Math.floor(pct) + '%';
+    if(pct >= 100) clearInterval(preloadTimer);
+  }, 130);
+
+  window.addEventListener('load', function(){
+    setTimeout(function(){
+      clearInterval(preloadTimer);
+      barEl.style.width = '100%';
+      pctEl.textContent = '100%';
+      var pre = document.getElementById('preloader');
+      gsap.to(pre, {
+        opacity:0, duration:0.6, delay:0.15, ease:'power2.out',
+        onComplete: function(){ pre.style.display='none'; runIntro(); }
+      });
+    }, 500);
+  });
+
+  /* ================= NAV + PROGRESS ================= */
+  var header = document.getElementById('site-header');
+  var progressBar = document.getElementById('progress');
+
+  function onScroll(){
+    var doc = document.documentElement;
+    var scrollTop = window.scrollY || doc.scrollTop;
+    var max = doc.scrollHeight - window.innerHeight;
+    var progress = max > 0 ? scrollTop / max : 0;
+    progressBar.style.width = (progress*100) + '%';
+    if(scrollTop > 40) header.classList.add('scrolled'); else header.classList.remove('scrolled');
+    updateScene(progress);
+  }
+  window.addEventListener('scroll', onScroll, {passive:true});
+
+  document.querySelectorAll('a[href^="#"]').forEach(function(a){
+    a.addEventListener('click', function(e){
+      var target = document.querySelector(a.getAttribute('href'));
+      if(target){
+        e.preventDefault();
+        window.scrollTo({ top: target.offsetTop - 60, behavior: reduceMotion ? 'auto' : 'smooth' });
+      }
+    });
+  });
+
+  /* ================= THREE.JS SCENE ================= */
+  var canvas = document.getElementById('scene');
+  var renderer = new THREE.WebGLRenderer({ canvas:canvas, alpha:true, antialias:true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.setSize(window.innerWidth, window.innerHeight);
+
+  var scene = new THREE.Scene();
+  var camera = new THREE.PerspectiveCamera(50, window.innerWidth/window.innerHeight, 0.1, 100);
+  camera.position.set(0,0,8);
+
+  var BLUE = new THREE.Color(0x4c6fff);
+  var BRASS = new THREE.Color(0xcda227);
+
+  var structGroup = new THREE.Group();
+  scene.add(structGroup);
+
+  // wireframe icosahedron — the signature "growth structure"
+  var icoGeo = new THREE.IcosahedronGeometry(2.5, 1);
+  var edgesGeo = new THREE.EdgesGeometry(icoGeo);
+  var lineMat = new THREE.LineBasicMaterial({ color: BLUE.clone(), transparent:true, opacity:0.55 });
+  var wireMesh = new THREE.LineSegments(edgesGeo, lineMat);
+  structGroup.add(wireMesh);
+
+  // glowing nodes at low-detail vertices
+  var nodeGeo = new THREE.IcosahedronGeometry(2.5, 0);
+  var nodeMat = new THREE.PointsMaterial({ color: BRASS.clone(), size:0.09, transparent:true, opacity:0.9, sizeAttenuation:true });
+  var nodePoints = new THREE.Points(nodeGeo, nodeMat);
+  structGroup.add(nodePoints);
+
+  // ambient particle field for depth
+  var AMBIENT_COUNT = 500;
+  var ambientPositions = new Float32Array(AMBIENT_COUNT*3);
+  for(var i=0;i<AMBIENT_COUNT;i++){
+    var r = 9 + Math.random()*10;
+    var theta = Math.random()*Math.PI*2;
+    var phi = Math.acos((Math.random()*2)-1);
+    ambientPositions[i*3]   = r*Math.sin(phi)*Math.cos(theta);
+    ambientPositions[i*3+1] = r*Math.sin(phi)*Math.sin(theta);
+    ambientPositions[i*3+2] = r*Math.cos(phi);
+  }
+  var ambientGeo = new THREE.BufferGeometry();
+  ambientGeo.setAttribute('position', new THREE.BufferAttribute(ambientPositions, 3));
+  var ambientMat = new THREE.PointsMaterial({ color:0x8b90a0, size:0.045, transparent:true, opacity:0 });
+  var ambientPoints = new THREE.Points(ambientGeo, ambientMat);
+  scene.add(ambientPoints);
+
+  function resize(){
+    var w = window.innerWidth, h = window.innerHeight;
+    renderer.setSize(w,h);
+    camera.aspect = w/h;
+    camera.updateProjectionMatrix();
+  }
+  window.addEventListener('resize', resize);
+
+  /* ---- scroll-driven keyframes for the structure ---- */
+  var keyframes = [
+    { pos:{x:0,   y:0,    z:0},  rot:1.0, colorT:0.05, camZ:8  },  // hero
+    { pos:{x:2.3, y:0.1,  z:-1}, rot:1.6, colorT:0.15, camZ:9  },  // services
+    { pos:{x:-2.0,y:0.3,  z:-2}, rot:2.3, colorT:0.9,  camZ:10 },  // method
+    { pos:{x:1.7, y:-0.2, z:-3}, rot:3.0, colorT:0.55, camZ:11 },  // founders
+    { pos:{x:0,   y:0,    z:-1}, rot:3.6, colorT:0.35, camZ:7  }   // cta
+  ];
+  var stops = Array.prototype.slice.call(document.querySelectorAll('[data-scene-stop]'));
+  var breakpoints = [0,0,0,0,0];
+
+  function computeBreakpoints(){
+    var max = document.documentElement.scrollHeight - window.innerHeight;
+    if(max <= 0) return;
+    breakpoints = stops.map(function(el){ return Math.min(el.offsetTop / max, 1); });
+  }
+  window.addEventListener('resize', computeBreakpoints);
+
+  var target = { x:0,y:0,z:0, rot:0, colorT:0, camZ:8 };
+  var current = { x:0,y:0,z:0, rot:0, colorT:0, camZ:8 };
+
+  function updateScene(progress){
+    // find which segment we're in
+    var i = 0;
+    for(var k=0;k<breakpoints.length-1;k++){
+      if(progress >= breakpoints[k]) i = k;
+    }
+    var segStart = breakpoints[i];
+    var segEnd = breakpoints[i+1] !== undefined ? breakpoints[i+1] : 1;
+    var local = segEnd > segStart ? (progress - segStart) / (segEnd - segStart) : 0;
+    local = Math.max(0, Math.min(1, local));
+
+    var a = keyframes[i];
+    var b = keyframes[Math.min(i+1, keyframes.length-1)];
+
+    target.x = a.pos.x + (b.pos.x - a.pos.x)*local;
+    target.y = a.pos.y + (b.pos.y - a.pos.y)*local;
+    target.z = a.pos.z + (b.pos.z - a.pos.z)*local;
+    target.rot = a.rot + (b.rot - a.rot)*local;
+    target.colorT = a.colorT + (b.colorT - a.colorT)*local;
+    target.camZ = a.camZ + (b.camZ - a.camZ)*local;
+  }
+
+  var clock = new THREE.Clock();
+  var introDone = false;
+
+  function animate(){
+    requestAnimationFrame(animate);
+    var dt = clock.getDelta();
+
+    // smooth toward scroll target
+    var lerpF = reduceMotion ? 1 : Math.min(dt*4, 1);
+    current.x += (target.x - current.x)*lerpF;
+    current.y += (target.y - current.y)*lerpF;
+    current.z += (target.z - current.z)*lerpF;
+    current.rot += (target.rot - current.rot)*lerpF;
+    current.colorT += (target.colorT - current.colorT)*lerpF;
+    current.camZ += (target.camZ - current.camZ)*lerpF;
+
+    structGroup.position.set(current.x, current.y, current.z);
+    if(introDone){
+      structGroup.rotation.y = current.rot + (reduceMotion?0:clock.elapsedTime*0.06);
+      structGroup.rotation.x = Math.sin(clock.elapsedTime*0.08)*0.15;
+    }
+    camera.position.z = current.camZ;
+
+    var mixed = BLUE.clone().lerp(BRASS, current.colorT);
+    lineMat.color = mixed;
+    ambientPoints.rotation.y += reduceMotion ? 0 : dt*0.01;
+
+    renderer.render(scene, camera);
+  }
+
+  /* ================= INTRO SEQUENCE ================= */
+  function runIntro(){
+    computeBreakpoints();
+    onScroll();
+    introDone = false;
+
+    if(reduceMotion){
+      structGroup.scale.set(1,1,1);
+      ambientMat.opacity = 0.5;
+      revealHero();
+      introDone = true;
+      animate();
+      return;
+    }
+
+    structGroup.scale.set(0.15,0.15,0.15);
+    camera.position.z = 14;
+    gsap.to(structGroup.scale, { x:1, y:1, z:1, duration:2.0, ease:'power3.out' });
+    gsap.to(camera.position, { z:8, duration:2.0, ease:'power3.out', onComplete:function(){ introDone = true; } });
+    gsap.to(ambientMat, { opacity:0.5, duration:2.4, ease:'power2.out' });
+    gsap.to(lineMat, { opacity:0.55, duration:1.6, ease:'power2.out' });
+
+    animate();
+    revealHero();
+  }
+
+  function revealHero(){
+    var tl = gsap.timeline({ delay: reduceMotion ? 0 : 0.3 });
+    tl.to('.hero h1 .line span', { y:'0%', duration:1, ease:'power4.out', stagger:0.09 })
+      .to('.hero .sub', { opacity:1, y:0, duration:0.8, ease:'power3.out' }, '-=0.5')
+      .to('.hero .cta-row', { opacity:1, y:0, duration:0.8, ease:'power3.out' }, '-=0.55')
+      .to('.scroll-cue', { opacity:1, duration:0.8, ease:'power3.out' }, '-=0.4');
+  }
+
+  /* ================= SCROLLTRIGGER: reveals ================= */
+  gsap.registerPlugin(ScrollTrigger);
+
+  gsap.utils.toArray('.service-card').forEach(function(card, i){
+    gsap.fromTo(card,
+      { opacity:0, rotateY:-18, z:-80, y:26 },
+      { opacity:1, rotateY:0, z:0, y:0, duration:0.9, ease:'power3.out',
+        scrollTrigger:{ trigger:card, start:'top 90%', toggleActions:'play none none reverse' } }
+    );
+  });
+
+  gsap.utils.toArray('.founder-card').forEach(function(card, i){
+    gsap.to(card, {
+      opacity:1, y:0, duration:0.9, ease:'power3.out', delay:i*0.08,
+      scrollTrigger:{ trigger:card, start:'top 88%', toggleActions:'play none none reverse' }
+    });
+  });
+
+  gsap.utils.toArray('.testimonial-card').forEach(function(card){
+    gsap.to(card, {
+      opacity:1, y:0, duration:0.9, ease:'power3.out',
+      scrollTrigger:{ trigger:card, start:'top 88%', toggleActions:'play none none reverse' }
+    });
+  });
+
+  /* ---- pinned method section ---- */
+  var steps = document.querySelectorAll('.method-step');
+  var fill = document.getElementById('method-fill');
+
+  ScrollTrigger.create({
+    trigger:'#method',
+    start:'top top',
+    end:'+=' + (window.innerWidth < 860 ? 400 : 1200),
+    pin: window.innerWidth < 860 ? false : true,
+    scrub:1,
+    onUpdate:function(self){
+      var p = self.progress;
+      fill.style.width = (p*100) + '%';
+      var activeIdx = Math.floor(p * steps.length);
+      steps.forEach(function(step, i){
+        step.classList.toggle('active', i <= activeIdx);
+      });
+    }
+  });
+
+  ScrollTrigger.addEventListener('refresh', computeBreakpoints);
+  window.addEventListener('load', function(){ ScrollTrigger.refresh(); computeBreakpoints(); });
+
+})();
+</script>
+
+</body>
+</html>
